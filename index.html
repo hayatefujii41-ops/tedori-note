@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>時給の手取りノート</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="手取りノート">
+<meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171513" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6a645c,#a39c92);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4cfc7,#3a3530);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1f19);--tax:light-dark(#141210,#eeeae4);--ni:light-dark(#8a8378,#8f877c);--pen:light-dark(#c9c2b6,#57504a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;overflow:hidden}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.day:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;border-radius:0}
+textarea{min-height:110px;font-size:13px;font-family:ui-monospace,monospace}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:700}
+
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:1000px;margin:0 auto;padding-top:env(safe-area-inset-top);background:var(--bg)}
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 12px 8px;gap:8px}
+.view[hidden]{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav{display:flex;gap:6px}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 12px max(18px,calc(env(safe-area-inset-bottom) + 8px));padding:5px;border:1px solid var(--line);border-radius:30px;background:var(--panel);box-shadow:0 6px 20px rgb(20 18 16/.12)}
+.tabs button{border:0;border-radius:24px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--acc);color:#fff;font-weight:700}
+.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* calendar */
+.dows,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dows div{font-size:12px;color:var(--mute);padding:0 4px 3px;border-bottom:2px solid var(--ink)}
+.dows .we{color:var(--acc)}
+.cal{flex:1;min-height:0;grid-template-rows:repeat(var(--rows,6),minmax(0,1fr));border-left:1px solid var(--line)}
+.day{overflow:hidden;padding:3px 3px 2px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.day.out{background:transparent}.day.out .dn{opacity:.4}
+.day:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.dn{font-size:13px;font-weight:500;line-height:1.2}
+.day.today .dn span{background:var(--ink);color:var(--panel);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center}
+.chip{font-size:10.5px;line-height:1.3;color:#fff;padding:1px 3px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.chip.leave{background:transparent!important;color:var(--ink);border:1px dashed currentColor}
+.chip .e{display:none}
+.more{font-size:10px;color:var(--mute)}
+.pay{margin-top:auto;font-size:10px;font-weight:700;color:var(--acc);border-top:2px solid var(--acc);line-height:1.25;white-space:nowrap;overflow:hidden}
+@media(min-width:700px){.chip{font-size:12px;padding:2px 5px}.chip .e{display:inline}.dn{font-size:14px}.pay{font-size:12px}}
+.strip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--panel);border:1px solid var(--line);padding:6px 10px;min-height:48px;font-size:13px;color:var(--mute)}
+.strip b{color:var(--ink);font-size:15px}
+.strip .r b{color:var(--acc)}
+
+/* pay */
+#v-pay{overflow:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ptop .mnav{display:flex;align-items:center;gap:2px}
+.ptop .mnav strong{font-size:20px;min-width:7.5em;text-align:center}
+.ptop .mnav button{border:0;min-width:40px;font-size:22px;padding:0}
+.seg.mode{margin:0;width:120px}
+.seg.mode button{min-height:36px}
+.gauge{position:relative;width:min(300px,80vw);margin:4px auto 0}
+.gauge svg{display:block;width:100%;height:auto}
+.gc{position:absolute;left:0;right:0;top:24%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gc .lbl{font-size:12px;color:var(--mute)}
+.gc .tot{font-size:clamp(30px,9vw,40px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gl{display:grid;grid-template-columns:auto auto auto;gap:2px 8px;align-items:center;font-size:13px;margin-top:6px}
+.gl i{display:inline-block;width:22px;height:8px;border-radius:4px}
+.gl b{text-align:right;font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line)}
+.chead{text-align:center;font-size:13px;color:var(--mute);padding:9px;border-bottom:1px solid var(--line)}
+.ps{border-bottom:1px solid var(--line)}
+.ps summary{list-style:none;display:grid;grid-template-columns:5px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px 10px 0;cursor:pointer;min-height:60px}
+.ps summary::-webkit-details-marker{display:none}
+.ps summary .cb{align-self:stretch;border-radius:0 3px 3px 0}
+.ps .nm{font-weight:700;font-size:15px}
+.mt{font-size:12px;color:var(--mute)}
+.gc .tot.long{font-size:clamp(24px,7.4vw,34px)}
+.ps .am{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.ps .am small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.ps .am .ck{color:var(--acc)}
+.bd{padding:0 14px 12px 17px}
+.bdg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:12px;color:var(--mute);margin-bottom:8px}
+.bdg b{display:block;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{display:flex;height:10px;margin:2px 0 8px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar div{height:100%}
+.more-d summary{justify-content:center;color:var(--mute);font-size:13px;min-height:44px}
+.tots{padding:0 14px 12px}
+.empty{color:var(--mute);padding:18px 14px;font-size:14px;text-align:center}
+
+/* menu */
+#v-menu{overflow:auto}
+.grp{background:var(--panel);border:1px solid var(--line)}
+.gh{font-size:12px;color:var(--mute);margin:8px 2px 4px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);min-height:52px;padding:6px 14px;font-size:15px}
+.mrow:last-child{border-bottom:0}
+.mrow small{color:var(--mute);font-size:12px;display:block}
+.mrow .chev{color:var(--mute)}
+.chk{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:52px;padding:0 14px}
+.chk input{width:22px;min-height:22px;accent-color:var(--acc)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;background:var(--panel);border:1px solid var(--line);padding:14px}
+.form .chk{padding:0}
+.full{grid-column:1/-1}
+.hint{font-size:12px;color:var(--mute)}
+.warn{color:var(--acc)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:36px;min-height:36px;padding:0;border:2px solid transparent;border-radius:50%}
+.swatches button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--panel)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.doc{background:var(--panel);border:1px solid var(--line);padding:4px 16px;font-size:14px}
+.doc li{margin:6px 0}
+details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:13px;color:var(--mute)}
+
+/* sheet */
+dialog{border:0;padding:0;background:var(--panel);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;max-height:92dvh;overflow:auto}
+@media(min-width:700px){dialog{margin:auto}}
+dialog::backdrop{background:rgb(20 18 16/.5)}
+.sh{padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.sh-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sh-top h2{margin:0;font-size:20px}
+.dl{margin:6px 0}
+.dshift{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dshift small{color:var(--mute);display:block;font-size:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ink);margin:10px 0}
+.seg button{border:0;min-height:40px;font-size:14px}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);font-weight:700}
+.seg.small{margin:0}
+.seg.small button{min-height:38px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wpPick{display:flex;gap:6px;flex-wrap:wrap}
+.wpPick button{min-height:38px;font-size:14px;padding:0 12px;border-color:var(--line);display:flex;align-items:center}
+.wpPick button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.prev{font-size:13px;color:var(--mute);margin:8px 0}
+.tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tpls button{text-align:left;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-left:6px solid var(--c);display:flex;flex-direction:column;justify-content:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.tpls small{font-weight:400;color:var(--mute);font-size:12px}
+.stack{display:flex;flex-direction:column;gap:8px}
+
+.act{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:6px 10px;background:var(--accbg);font-size:13px}
+.act b{font-size:15px}
+.act .ok{color:var(--ink)}
+.act button{min-height:36px;font-size:13px;padding:0 10px;background:var(--panel)}
+.prow .ck{font-size:11px;color:var(--acc);font-weight:700;display:block;text-align:right}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;display:none;gap:12px;align-items:center;z-index:9;font-size:14px;width:max-content;max-width:calc(100vw - 24px)}
+#toast button{border-color:var(--bg);color:var(--bg);min-height:34px}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div id="app">
+<main>
+  <!-- シフト -->
+  <section class="view" id="v-shift" aria-label="シフト">
+    <div class="top">
+      <h1 id="calTitle">—</h1>
+      <div class="nav"><button id="mPrev" class="sm" aria-label="前の月">‹</button><button id="mToday" class="sm">今日</button><button id="mNext" class="sm" aria-label="次の月">›</button></div>
+    </div>
+    <div>
+      <div class="dows"><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="we">土</div><div class="we">日</div></div>
+    </div>
+    <div class="cal" id="cal" role="grid" aria-label="シフトカレンダー"></div>
+    <button class="strip" id="strip"><span id="stripL">—</span><span class="r" id="stripR"></span></button>
+  </section>
+
+  <!-- 給料 -->
+  <section class="view" id="v-pay" aria-label="給料" hidden>
+    <div class="ptop">
+      <div class="mnav"><button id="pPrev" aria-label="前へ">‹</button><strong id="pTitle">—</strong><button id="pNext" aria-label="次へ">›</button></div>
+      <div class="seg mode" id="pMode"><button type="button" data-m="m" aria-pressed="true">月</button><button type="button" data-m="y" aria-pressed="false">年度</button></div>
+    </div>
+    <div class="gauge">
+      <svg id="gSvg" viewBox="0 0 300 236" role="img" aria-label="手取りの内訳"></svg>
+      <div class="gc"><span class="lbl" id="gLbl">手取り</span><span class="tot" id="gTot">£0</span><div class="gl" id="gLeg"></div></div>
+    </div>
+    <div class="card">
+      <div class="chead" id="pHead">全勤務先</div>
+      <div id="payRows"></div>
+      <details class="more-d" id="pMore"><summary>税金・保険の内訳を表示 ⌄</summary><div class="tots" id="pTots"></div></details>
+    </div>
+    <p class="hint" style="margin:0;text-align:center">月表示は「給料日」がその月に入る給料の合計です。</p>
+  </section>
+
+  <!-- メニュー -->
+  <section class="view" id="v-menu" aria-label="メニュー" hidden>
+    <div id="mMain" class="stack">
+      <h1>メニュー</h1>
+      <div><div class="gh">勤務先</div><div class="grp" id="wpList"></div></div>
+      <div><div class="gh">共通の設定</div><div class="grp"><label class="chk"><input type="checkbox" id="niEx">NIを払わない（16歳未満・年金受給年齢）</label></div></div>
+      <div><div class="gh">データ</div><div class="grp">
+        <div class="mrow"><span>保存先<small id="status">読み込み中…</small></span></div>
+        <button class="mrow" id="copyCsv"><span>給料一覧をCSVでコピー</span><span class="chev">›</span></button>
+        <button class="mrow" data-go="mBk"><span>バックアップと復元</span><span class="chev">›</span></button>
+        <button class="mrow" data-go="mDoc"><span>計算のしかた</span><span class="chev">›</span></button>
+      </div></div>
+      <p class="hint">計算は目安です。税率：HMRC 2025/26・2026/27。</p>
+    </div>
+
+    <div id="mWp" class="stack" hidden>
+      <div class="top"><button class="sm" data-back>‹ メニュー</button><strong id="wpTitle">勤務先</strong></div>
+      <form class="form" id="wpForm" autocomplete="off">
+        <label class="full">名前<input type="text" id="wName" maxlength="30" required placeholder="例：カフェ"></label>
+        <div class="full"><div class="hint" style="margin-bottom:4px">色</div><div class="swatches" id="wColor"></div></div>
+        <label>時給 £<input type="number" id="wRate" min="0" step="0.01" inputmode="decimal" required></label>
+        <label>タックスコード<input type="text" id="wCode" placeholder="1257L"></label>
+        <div class="full hint" id="wCodeInfo"></div>
+        <label class="full">給料の支払い<select id="wFreq"><option value="fortnightly">2週間ごと</option><option value="monthly">毎月</option></select></label>
+        <label id="wAnchorL">給料期間の開始日（どれか1回分）<input type="date" id="wAnchor"></label>
+        <label id="wMonthDayL" hidden>毎月の期間の開始日<select id="wMonthDay"></select></label>
+        <label>期間終了→給料日（日）<input type="number" id="wOffset" min="0" max="31" step="1" inputmode="numeric"></label>
+        <div class="full hint" id="wAnchorInfo"></div>
+        <label>いつもの休憩<select id="wBrk"></select></label>
+        <label>有給1日の時間<select id="wLeave"></select></label>
+        <label class="chk full"><input type="checkbox" id="wHoliday">ホリデーペイ12.07%を上乗せ</label>
+        <label class="chk full"><input type="checkbox" id="wPenOn">職場年金に加入</label>
+        <label>年金の拠出率 %<input type="number" id="wPenPct" min="0" max="100" step="0.5" inputmode="decimal"></label>
+        <label>年金の方式<select id="wPenMethod"><option value="net">Net pay（税引前）</option><option value="ras">Relief at source</option></select></label>
+        <details class="full"><summary>今年度、この勤務先にP45を出した（前職の給与）</summary>
+          <div class="fgrid">
+            <label>税年度<select id="wPrevYear"></select></label>
+            <label>前職の給与 £<input type="number" id="wPrevPay" min="0" step="0.01" inputmode="decimal"></label>
+            <label>前職の税 £<input type="number" id="wPrevTax" min="0" step="0.01" inputmode="decimal"></label>
+          </div>
+        </details>
+        <p class="full hint">2つ目以降の仕事はタックスコードが「BR」になることが多いです。給与明細のコードを入れてください。</p>
+        <div class="full row"><button type="submit" class="pri">保存</button><button type="button" id="wDel">削除</button></div>
+        <div class="full hint warn" id="wDelMsg"></div>
+      </form>
+    </div>
+
+    <div id="mBk" class="stack" hidden>
+      <div class="top"><button class="sm" data-back>‹ メニュー</button><strong>バックアップと復元</strong></div>
+      <p class="hint">下のテキストをコピーして保存しておけば、貼り付けて「復元」で元に戻せます。</p>
+      <textarea id="backup" aria-label="バックアップデータ"></textarea>
+      <div class="row"><button id="bkCopy" class="sm">コピー</button><button id="bkLoad" class="sm">貼り付けた内容で復元</button></div>
+    </div>
+
+    <div id="mDoc" class="stack" hidden>
+      <div class="top"><button class="sm" data-back>‹ メニュー</button><strong>計算のしかた</strong></div>
+      <ul class="doc">
+        <li><b>総支給</b>＝労働時間（終了−開始−休憩）× 時給 ＋ その他の支給。有給は「時間 × 時給」で加えます。ホリデーペイ上乗せは勤務分だけにかかります。日付をまたぐシフト（22:00–06:00など）は開始日に記録します。</li>
+        <li><b>勤務先ごと</b>に給料・税金を別々に計算します（イギリスでは雇用主ごとにPAYEとNIを計算するため）。</li>
+        <li><b>所得税（PAYE）</b>は雇用主と同じ<b>累積方式</b>。4月6日からの給料の合計に対して、タックスコードの非課税枠（1257Lなら年£12,579）を2週ごとに積み上げて計算します。働かなかった期間の非課税枠は後で使われるので、税金が戻ることもあります。W1/M1/Xが付くコードは毎回独立に計算。Sで始まるコードはスコットランド税率、BRは全額20%です。</li>
+        <li><b>給料の支払い</b>は勤務先ごとに「2週間ごと」か「毎月」を選べます。毎月払いの所得税は税月（4月6日〜5月5日が第1月）で累積計算します。</li>
+        <li><b>国民保険（NI）</b>は給料ごと・勤務先ごとに計算：2週払いは£484を超えた分に8%・£1,934超に2%、毎月払いは£1,048超に8%・£4,189超に2%。</li>
+        <li><b>年金</b>は自動加入の「qualifying earnings」（2週払いは£240〜£1,934、毎月払いは£520〜£4,189の部分）× 拠出率。</li>
+        <li>給料は「給料日」の日付で税年度に振り分けます。2025/26と2026/27の税率を内蔵し、2027年4月以降は2026/27の税率で仮計算します。</li>
+        <li>学生ローン返済、チップ（tronc）、年収£100,000超の非課税枠減額、会社独自の端数処理は含みません。正確な額は給与明細と <a href="https://www.gov.uk/estimate-income-tax" rel="noopener">GOV.UKの計算ツール</a> で確認してください。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="画面切り替え">
+  <button role="tab" data-tab="shift" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>シフト</button>
+  <button role="tab" data-tab="pay" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5"/><circle cx="12" cy="12.25" r="2.8"/><path d="M6 9.5v5.5M18 9.5v5.5"/></svg>給料</button>
+  <button role="tab" data-tab="menu" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>メニュー</button>
+</nav>
+</div>
+
+<dialog id="sheet" aria-labelledby="dTitle">
+  <div class="sh">
+    <div class="sh-top"><h2 id="dTitle">—</h2><button id="dClose" class="sm">閉じる</button></div>
+    <div class="dl" id="dList"></div>
+    <div class="seg" id="modeSeg"><button type="button" data-mode="input" aria-pressed="true">シフト入力</button><button type="button" data-mode="quick" aria-pressed="false">かんたん入力</button></div>
+
+    <form id="shiftForm" autocomplete="off">
+      <div class="stack">
+        <div><div class="hint" style="margin-bottom:4px">勤務先</div><div class="wpPick" id="wpPick"></div></div>
+        <div class="seg small" id="kindSeg"><button type="button" data-kind="work" aria-pressed="true">勤務</button><button type="button" data-kind="leave" aria-pressed="false">有給休暇</button></div>
+        <div class="fgrid" id="workF">
+          <label>開始<input type="time" id="fStart" value="09:00"></label>
+          <label>終了<input type="time" id="fEnd" value="17:00"></label>
+          <label>休憩<select id="fBrk"></select></label>
+        </div>
+        <div class="fgrid" id="leaveF" hidden>
+          <label>有給の時間<select id="fHours"></select></label>
+        </div>
+        <details><summary>時給の変更・手当・メモ・日付</summary>
+          <div class="fgrid">
+            <label>時給 £<input type="number" id="fRate" min="0" step="0.01" inputmode="decimal"></label>
+            <label>手当 £<input type="number" id="fExtra" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+            <label>メモ<input type="text" id="fNote" maxlength="40"></label>
+            <label class="full" style="grid-column:1/-1">日付<input type="date" id="fDate"></label>
+          </div>
+        </details>
+      </div>
+      <div class="prev" id="fPreview"></div>
+      <div class="row"><button type="submit" class="pri" id="fSave" style="flex:1">追加</button><button type="button" id="fCancel" hidden>編集をやめる</button></div>
+    </form>
+
+    <div id="quick" hidden>
+      <p class="hint" style="margin:0 0 8px">タップするとこの日に追加されます。</p>
+      <div class="tpls" id="tpls"></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="actDlg" aria-labelledby="aTitle">
+  <form class="sh" id="actForm" autocomplete="off">
+    <div class="sh-top"><h2 id="aTitle">実際の給料</h2><button type="button" id="aClose" class="sm">閉じる</button></div>
+    <p class="hint" id="aSub" style="margin:4px 0 10px"></p>
+    <div class="fgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label style="grid-column:1/-1">振り込まれた額（手取り）£<input type="number" id="aNet" min="0" step="0.01" inputmode="decimal" required></label>
+      <label>総支給 £（明細）<input type="number" id="aGross" min="0" step="0.01" inputmode="decimal" placeholder="任意"></label>
+      <label>所得税 £（明細）<input type="number" id="aTax" step="0.01" inputmode="decimal" placeholder="任意"></label>
+      <label>NI £（明細）<input type="number" id="aNi" min="0" step="0.01" inputmode="decimal" placeholder="任意"></label>
+      <label>メモ<input type="text" id="aNote" maxlength="60" placeholder="任意"></label>
+    </div>
+    <div class="prev" id="aDiff"></div>
+    <div class="row"><button type="submit" class="pri" style="flex:1">保存</button><button type="button" id="aDel">記録を消す</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
+
+<script src="tax.js?v=3"></script>
+<script>
+{
+const P = window.UKPay, $ = id => document.getElementById(id);
+const LS = 'ukpay.v1';
+const pad = n => String(n).padStart(2, '0');
+const now = new Date();
+const TODAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gbp = x => (x < 0 ? '−' : '') + '£' + Math.abs(x).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const gbp0 = x => '£' + Math.round(x).toLocaleString('en-GB');
+const W = '日月火水木金土';
+const jd = s => { const d = new Date(P.dn(s) * 864e5); return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日(${W[d.getUTCDay()]})`; };
+const js = s => { const d = new Date(P.dn(s) * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+const hm = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}時間${m % 60 ? pad(m % 60) + '分' : ''}`; };
+const hs = h => (Math.round(h * 10) / 10) + 'h';
+const COLORS = ['#c8371e', '#1f5fa8', '#2f7d4f', '#b7791f', '#7a4fb0', '#4a5560'];
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : COLORS[0];
+const BRKS = [0, 15, 20, 30, 45, 60, 90];
+const LEAVEH = Array.from({ length: 24 }, (_, i) => (i + 1) / 2);
+
+const mon = (() => { const d = new Date(P.dn(TODAY) * 864e5), w = (d.getUTCDay() + 6) % 7; return P.ymd(P.dn(TODAY) - w); })();
+const WPDEF = { name: '勤務先1', color: COLORS[0], rate: 12.71, code: '1257L', freq: 'fortnightly', monthDay: 1, anchor: mon, offset: 5, brk: 30, leaveHours: 8, holiday: false, pensionOn: false, pensionPct: 5, pensionMethod: 'net', prevYear: P.taxYearOf(P.dn(TODAY)), prevPay: 0, prevTax: 0 };
+
+let shifts = {}, actual = {}, S = norm({}), db = null, uid = null;
+let calY = now.getFullYear(), calM = now.getMonth();
+let dlgDate = null, editId = null, kind = 'work', pickWp = null, editWpId = null, undoFn = null;
+
+// settings shape: { niExempt, workplaces:[...] }. Older versions kept one workplace's fields at the top level.
+function norm(s) {
+  s = s || {};
+  let wps = Array.isArray(s.workplaces) ? s.workplaces.filter(w => w && w.id) : [];
+  if (!wps.length) {
+    const old = {}; for (const k of Object.keys(WPDEF)) if (k in s) old[k] = s[k];
+    wps = [{ ...WPDEF, ...old, id: 'w1', name: s.name || WPDEF.name }];
+  }
+  return { niExempt: !!s.niExempt, workplaces: wps.map(w => ({ ...WPDEF, ...w, color: safeColor(w.color) })) };
+}
+const wps = () => S.workplaces;
+const wpById = id => wps().find(w => w.id === id);
+const wpOf = sh => wpById(sh.wp) || wps()[0];
+const wpSettings = w => ({ ...w, niExempt: S.niExempt });
+
+// ---------- storage ----------
+let saveFailed = false;
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ shifts, settings: S, actual })); saveFailed = false; } catch { saveFailed = true; setStatus('保存できませんでした'); setTimeout(() => toast('この端末に保存できませんでした'), 0); } }
+function loadLocal() { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) { shifts = d.shifts || {}; actual = d.actual || {}; S = norm(d.settings); } } catch {} }
+const base = () => 'data/users/' + uid;
+function putShift(sh) { shifts[sh.id] = sh; saveLocal(); if (db) db.doc(base() + '/' + sh.id).set(sh).catch(fail); }
+function delShift(id) { delete shifts[id]; saveLocal(); if (db) db.doc(base() + '/' + id).delete().catch(fail); }
+const actKey = p => `${p.wp.id}_${p.payday}`;
+function putActual(key, v) {
+  if (v) actual[key] = v; else delete actual[key];
+  saveLocal();
+  if (db) { const ref = db.doc(base() + '/lists/actual/' + key); (v ? ref.set(v) : ref.delete()).catch(fail); }
+}
+let setTimer;
+function putSettings() { saveLocal(); clearTimeout(setTimer); if (db) setTimer = setTimeout(() => db.doc(base() + '/lists/settings/main').set(JSON.parse(JSON.stringify(S))).catch(fail), 400); }
+function setStatus(t) { $('status').textContent = t; }
+function fail() { setStatus('保存できませんでした（このブラウザには保存済み）'); }
+
+async function connect() {
+  const C = window.claude;
+  if (!C?.use) { if (!saveFailed) setStatus('この端末の中だけ（オフラインでも使えます）'); return; }
+  const timer = setTimeout(() => { if (!db) setStatus('このブラウザ'); }, 10000);
+  try {
+    const [d, u] = await Promise.all([C.use('db'), C.use('user')]);
+    if (!d || !u) { clearTimeout(timer); setStatus('このブラウザ'); return; }
+    uid = await u.id();
+    if (!uid) { clearTimeout(timer); setStatus('このブラウザ'); return; }
+    db = d;
+    let migrated = false;
+    db.collection(base()).onSnapshot(snap => {
+      clearTimeout(timer);
+      if (!snap.metadata?.fromCache && snap.docs.length === 0 && Object.keys(shifts).length && !migrated) {
+        migrated = true; Object.values(shifts).forEach(sh => db.doc(base() + '/' + sh.id).set(sh).catch(fail)); return;
+      }
+      if (snap.docs.length || !snap.metadata?.fromCache) {
+        const next = {}; snap.docs.forEach(x => { const v = x.data(); if (v && v.date) next[x.id] = { ...v, id: x.id }; });
+        shifts = next; saveLocal(); render(); if (sheet.open) renderDayList();
+      }
+      setStatus('Claudeのアカウント（どの端末でも見られます）');
+    }, () => fail());
+    let actMigrated = false;
+    db.collection(base() + '/lists/actual').onSnapshot(snap => {
+      if (!snap.metadata?.fromCache && snap.docs.length === 0 && Object.keys(actual).length && !actMigrated) {
+        actMigrated = true; Object.entries(actual).forEach(([k, v]) => db.doc(base() + '/lists/actual/' + k).set(v).catch(fail)); return;
+      }
+      if (snap.docs.length || !snap.metadata?.fromCache) {
+        const next = {}; snap.docs.forEach(x => { const v = x.data(); if (v && typeof v.net === 'number') next[x.id] = { ...v }; });
+        actual = next; saveLocal(); render();
+      }
+    }, () => fail());
+    db.doc(base() + '/lists/settings/main').onSnapshot(snap => {
+      if (snap.exists) { S = norm(snap.data()); saveLocal(); render(); renderMenu(); }
+      else if (!snap.metadata?.fromCache) db.doc(base() + '/lists/settings/main').set(JSON.parse(JSON.stringify(S))).catch(fail);
+    }, () => fail());
+  } catch { clearTimeout(timer); setStatus('このブラウザ'); }
+}
+
+// ---------- calculations ----------
+function payItems() {
+  const out = [];
+  for (const w of wps()) {
+    const list = Object.values(shifts).filter(sh => wpOf(sh).id === w.id);
+    const sc = P.sched(w);
+    const map = P.computeAll(list, wpSettings(w), [sc.kOf(TODAY)]);
+    for (const p of map.values()) { const it = { ...p, wp: w }; it.act = actual[actKey(it)] || null; out.push(it); }
+  }
+  return out.sort((a, b) => a.payday.localeCompare(b.payday) || a.wp.name.localeCompare(b.wp.name));
+}
+const byDate = () => { const m = {}; for (const sh of Object.values(shifts)) (m[sh.date] ||= []).push(sh); for (const k in m) m[k].sort((a, b) => (a.type === 'leave') - (b.type === 'leave') || String(a.start).localeCompare(String(b.start))); return m; };
+const shPay = sh => P.shiftPay(sh, wpOf(sh));
+
+// ---------- render ----------
+function render() { renderCal(); renderPay(); }
+
+function renderCal() {
+  $('calTitle').textContent = `${calY}年${calM + 1}月`;
+  const first = Date.UTC(calY, calM, 1) / 864e5, last = Date.UTC(calY, calM + 1, 0) / 864e5;
+  const gStart = first - ((new Date(first * 864e5).getUTCDay() + 6) % 7);
+  const gEnd = last + (6 - (new Date(last * 864e5).getUTCDay() + 6) % 7);
+  $('cal').style.setProperty('--rows', (gEnd - gStart + 1) / 7);
+  const bd = byDate(), items = payItems();
+  const paydays = {}; for (const p of items) (paydays[p.payday] ||= []).push(p);
+  let h = '', monthH = 0, monthG = 0;
+  for (let n = gStart; n <= gEnd; n++) {
+    const ds = P.ymd(n), d = new Date(n * 864e5), list = bd[ds] || [], inM = d.getUTCMonth() === calM;
+    if (inM) for (const sh of list) { const x = shPay(sh); monthH += x.hours; monthG += x.pay; }
+    const chips = list.slice(0, 2).map(sh => {
+      const w = wpOf(sh);
+      return sh.type === 'leave'
+        ? `<div class="chip leave" style="border-color:${w.color}">有給</div>`
+        : `<div class="chip" data-id="${esc(sh.id)}" style="background:${w.color}">${esc(sh.start)}<span class="e">–${esc(sh.end)}</span></div>`;
+    }).join('') + (list.length > 2 ? `<div class="more">+${list.length - 2}</div>` : '');
+    const pd = paydays[ds], pnet = pd ? pd.reduce((a, p) => a + (p.act ? p.act.net : p.gross ? p.net : 0), 0) : 0, pAct = pd && pd.some(p => p.act);
+    const label = pd ? `${list.length ? '、シフト' + list.length + '件' : ''}、給料日${pnet ? ' ' + gbp(pnet) : ''}` : (list.length ? '、シフト' + list.length + '件' : '');
+    h += `<div class="day${inM ? '' : ' out'}${ds === TODAY ? ' today' : ''}" role="gridcell" tabindex="0" data-date="${ds}" aria-label="${esc(jd(ds) + label)}">
+      <div class="dn"><span>${d.getUTCDate()}</span></div>${chips}
+      ${pd ? `<div class="pay">${pnet ? (pAct ? '✓' : '') + esc(gbp0(pnet)) : '給料日'}</div>` : ''}</div>`;
+  }
+  $('cal').innerHTML = h;
+  $('stripL').innerHTML = `${calM + 1}月の勤務 <b>${esc(hs(monthH))}・${esc(gbp0(monthG))}</b>`;
+  const nx = items.filter(p => p.payday >= TODAY && (p.gross || p.shifts.length))[0] || items.filter(p => p.payday >= TODAY)[0];
+  $('stripR').innerHTML = nx ? `次の給料日 ${esc(js(nx.payday))} <b>${nx.act ? '✓' : ''}${esc(gbp(nx.act ? nx.act.net : nx.net))}</b> ›` : '';
+}
+
+let payMode = 'm', payY = now.getFullYear(), payM = now.getMonth(), payTY = P.taxYearOf(P.dn(TODAY)), payRowsCache = [];
+function split(p) {
+  // worked vs scheduled, by shift date
+  let gW = 0, gP = 0;
+  for (const sh of p.shifts) { const x = shPay(sh).pay; if (sh.date <= TODAY) gW += x; else gP += x; }
+  if (p.act) return { w: p.act.net, p: 0 };
+  const g = gW + gP;
+  if (!g) return { w: p.payday <= TODAY ? p.net : 0, p: p.payday <= TODAY ? 0 : p.net };
+  const w = P.r2(p.net * gW / g); return { w, p: P.r2(p.net - w) };
+}
+function arc(cx, cy, r, a1, a2) {
+  const rad = a => a * Math.PI / 180, x = a => (cx + r * Math.cos(rad(a))).toFixed(2), y = a => (cy + r * Math.sin(rad(a))).toFixed(2);
+  return `M${x(a1)} ${y(a1)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${x(a2)} ${y(a2)}`;
+}
+function drawGauge(segs) {
+  const cx = 150, cy = 140, r = 112, A0 = 135, SW = 270;
+  const tot = segs.reduce((a, s) => a + Math.max(0, s.v), 0);
+  let h = `<path d="${arc(cx, cy, r, A0, A0 + SW)}" fill="none" stroke="var(--line)" stroke-width="24" stroke-linecap="${tot > 0 ? 'butt' : 'round'}"/>`;
+  if (tot > 0) {
+    const live = segs.filter(s => s.v > 0), gap = live.length > 1 ? 1.6 : 0;
+    let a = A0;
+    live.forEach((s, i) => {
+      const len = SW * s.v / tot, a1 = a + (i ? gap / 2 : 0), a2 = a + len - (i < live.length - 1 ? gap / 2 : 0);
+      if (a2 > a1) h += `<path d="${arc(cx, cy, r, a1, a2)}" fill="none" stroke="${s.c}" stroke-opacity="${s.o}" stroke-width="24" stroke-linecap="butt"/>`;
+      a += len;
+    });
+  }
+  $('gSvg').innerHTML = h;
+}
+function renderPay() {
+  for (const b of $('pMode').children) b.setAttribute('aria-pressed', b.dataset.m === payMode);
+  const all = payItems();
+  let items;
+  if (payMode === 'm') {
+    const pre = `${payY}-${pad(payM + 1)}`;
+    $('pTitle').textContent = `${payY}年${payM + 1}月`;
+    items = all.filter(p => p.payday.startsWith(pre) && (p.shifts.length || p.act));
+    $('gLbl').textContent = `${payM + 1}月に入る手取り`;
+  } else {
+    $('pTitle').textContent = `${payTY}/${pad((payTY + 1) % 100)}年度`;
+    items = all.filter(p => p.year === payTY && (p.shifts.length || p.act));
+    $('gLbl').textContent = '今年度の手取り';
+  }
+  payRowsCache = items;
+  // gauge: per workplace, worked (solid) then scheduled (light)
+  const byWp = new Map();
+  for (const p of items) { const s = split(p), t = byWp.get(p.wp.id) || { wp: p.wp, w: 0, p: 0 }; t.w += s.w; t.p += s.p; byWp.set(p.wp.id, t); }
+  const ws = [...byWp.values()];
+  const W = ws.reduce((a, t) => a + t.w, 0), Pl = ws.reduce((a, t) => a + t.p, 0);
+  drawGauge([...ws.map(t => ({ v: t.w, c: t.wp.color, o: 1 })), ...ws.map(t => ({ v: t.p, c: t.wp.color, o: .3 }))]);
+  $('gTot').textContent = gbp(W + Pl); $('gTot').classList.toggle('long', gbp(W + Pl).length > 8);
+  const sw = ws.length === 1 ? ws[0].wp.color : 'var(--ink)';
+  $('gLeg').innerHTML = `<i style="background:${sw}"></i><span>働いた分</span><b>${esc(gbp(W))}</b><i style="background:${sw};opacity:.3"></i><span>働く予定</span><b>${esc(gbp(Pl))}</b>`;
+  const hours = items.reduce((a, p) => a + p.hours + p.leaveHours, 0);
+  $('pHead').textContent = `全勤務先・${hm(hours)}`;
+  if (!items.length) {
+    $('payRows').innerHTML = `<p class="empty">${payMode === 'm' ? 'この月に入る給料はありません。' : 'この年度の記録はありません。'}</p>`;
+  } else if (payMode === 'm') {
+    $('payRows').innerHTML = items.map((p, i) => row(p, i)).join('');
+  } else {
+    // year: one row per workplace, payslips inside
+    $('payRows').innerHTML = ws.map(t => {
+      const mine = items.map((p, i) => ({ p, i })).filter(x => x.p.wp.id === t.wp.id);
+      const g = mine.reduce((a, x) => a + x.p.gross, 0), tax = mine.reduce((a, x) => a + x.p.tax, 0), ni = mine.reduce((a, x) => a + x.p.ni, 0), pen = mine.reduce((a, x) => a + x.p.pension, 0);
+      return `<details class="ps"><summary><span class="cb" style="background:${t.wp.color}"></span><span><span class="nm">${esc(t.wp.name)}</span><br><span class="mt">${mine.length}回・${esc(hm(mine.reduce((a, x) => a + x.p.hours + x.p.leaveHours, 0)))}</span></span><span class="am">${esc(gbp(t.w + t.p))}${t.p ? `<small>予定 ${esc(gbp(t.p))}</small>` : ''}</span></summary>
+        <div class="bd">${bdGrid(g, tax, ni, pen)}${mine.map(x => `<div class="mt" style="display:flex;justify-content:space-between;padding:3px 0"><span>${esc(jd(x.p.payday))} 支払</span><span>${x.p.act ? '✓ ' : ''}${esc(gbp(x.p.act ? x.p.act.net : x.p.net))}</span></div>`).join('')}</div></details>`;
+    }).join('');
+  }
+  const g = items.reduce((a, p) => a + p.gross, 0), tax = items.reduce((a, p) => a + p.tax, 0), ni = items.reduce((a, p) => a + p.ni, 0), pen = items.reduce((a, p) => a + p.pension, 0), net = items.reduce((a, p) => a + p.net, 0);
+  const segs = [['手取り', net, 'var(--acc)'], ['所得税', tax, 'var(--tax)'], ['NI', ni, 'var(--ni)'], ['年金', pen, 'var(--pen)']], tt = segs.reduce((a, x) => a + Math.max(0, x[1]), 0);
+  $('pTots').innerHTML = `<div class="bar">${tt ? segs.map(x => `<div style="width:${Math.max(0, x[1]) / tt * 100}%;background:${x[2]}"></div>`).join('') : ''}</div>` +
+    `<div class="bdg"><div>総支給<b>${esc(gbp(g))}</b></div>${segs.slice(1).map(x => `<div><i class="dot" style="background:${x[2]};border-radius:0"></i>${x[0]}<b>${esc(gbp(x[1]))}</b></div>`).join('')}</div>` +
+    `<div class="mt">計算上の手取り ${esc(gbp(net))}${items.some(p => p.act) ? `・実績を入れた給料は実際の額でグラフに反映` : ''}${tax < 0 ? '・所得税マイナスは払いすぎの払い戻し' : ''}</div>`;
+}
+function bdGrid(g, tax, ni, pen) { return `<div class="bdg"><div>総支給<b>${esc(gbp(g))}</b></div><div>所得税<b>${esc(gbp(tax))}</b></div><div>NI<b>${esc(gbp(ni))}</b></div><div>年金<b>${esc(gbp(pen))}</b></div></div>`; }
+function row(p, i) {
+  const s = split(p), days = P.dn(p.payday) - P.dn(TODAY);
+  const sub = p.act ? `<small class="ck">✓ 実績</small>` : s.p ? `<small>予定 ${esc(gbp(s.p))}</small>` : days > 0 ? `<small>あと${days}日</small>` : '';
+  const d = p.act ? P.r2(p.act.net - p.net) : 0;
+  return `<details class="ps"><summary><span class="cb" style="background:${p.wp.color}"></span><span><span class="nm">${esc(p.wp.name)}</span><br><span class="mt">期間 ${esc(js(p.start))}〜${esc(js(p.end))}　支払 ${esc(js(p.payday))}</span></span><span class="am">${esc(gbp(p.act ? p.act.net : p.net))}${sub}</span></summary>
+    <div class="bd">${bdGrid(p.gross, p.tax, p.ni, p.pension)}
+      <div class="mt">勤務 ${esc(hm(p.hours))}${p.leaveHours ? `・有給 ${esc(hm(p.leaveHours))}` : ''}${p.holiday ? `・ホリデーペイ ${esc(gbp(p.holiday))}` : ''}・${esc(p.yearLabel)} 第${p.periodNo}${p.monthly ? '月' : '期'}</div>
+      ${p.act ? `<div class="mt">計算 ${esc(gbp(p.net))} → 実際 ${esc(gbp(p.act.net))}（差 ${d === 0 ? 'なし' : (d > 0 ? '+' : '') + esc(gbp(d))}）</div>` : ''}
+      ${p.tax < 0 ? '<div class="mt warn">所得税マイナス＝払いすぎた分が戻ります</div>' : ''}
+      <div class="row" style="margin-top:8px"><button type="button" class="sm" data-act="${i}">${p.act ? '実際の額を直す' : '実際に入った額を入力'}</button></div>
+    </div></details>`;
+}
+$('pPrev').addEventListener('click', () => { if (payMode === 'm') { payM--; if (payM < 0) { payM = 11; payY--; } } else payTY--; renderPay(); });
+$('pNext').addEventListener('click', () => { if (payMode === 'm') { payM++; if (payM > 11) { payM = 0; payY++; } } else payTY++; renderPay(); });
+$('pMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { payMode = b.dataset.m; renderPay(); } });
+let ptx = null;
+$('v-pay').addEventListener('touchstart', e => { ptx = e.touches[0].clientX; }, { passive: true });
+$('v-pay').addEventListener('touchend', e => { if (ptx == null) return; const dx = e.changedTouches[0].clientX - ptx; ptx = null; if (Math.abs(dx) > 70) $(dx < 0 ? 'pNext' : 'pPrev').click(); });
+
+// ---------- actual pay ----------
+const r2 = P.r2, actDlg = $('actDlg');
+let curSlip = null;
+const numOrNull = v => v === '' ? null : Number(v);
+$('payRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const p = curSlip = payRowsCache[Number(b.dataset.act)]; if (!p) return;
+  const a = p.act || {};
+  $('aTitle').textContent = `${jd(p.payday)}の給料`;
+  $('aSub').textContent = `${p.wp.name}・計算では 手取り ${gbp(p.net)}（総支給 ${gbp(p.gross)}・所得税 ${gbp(p.tax)}・NI ${gbp(p.ni)}）`;
+  $('aNet').value = a.net ?? ''; $('aGross').value = a.gross ?? ''; $('aTax').value = a.tax ?? ''; $('aNi').value = a.ni ?? ''; $('aNote').value = a.note || '';
+  $('aDel').hidden = !p.act;
+  actDiff();
+  try { actDlg.showModal(); } catch { actDlg.setAttribute('open', ''); }
+});
+function actDiff() {
+  const p = curSlip; if (!p) return;
+  const parts = [['手取り', $('aNet').value, p.net], ['総支給', $('aGross').value, p.gross], ['所得税', $('aTax').value, p.tax], ['NI', $('aNi').value, p.ni]]
+    .filter(x => x[1] !== '').map(([l, v, c]) => { const d = r2(Number(v) - c); return `${l} ${d === 0 ? '一致' : (d > 0 ? '+' : '') + gbp(d)}`; });
+  $('aDiff').textContent = parts.length ? '計算との差：' + parts.join('・') : '';
+}
+$('actForm').addEventListener('input', actDiff);
+$('aClose').addEventListener('click', () => actDlg.close());
+actDlg.addEventListener('click', e => { if (e.target === actDlg) actDlg.close(); });
+$('actForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = curSlip; if (!p || $('aNet').value === '') return;
+  const key = actKey(p), before = actual[key] || null;
+  putActual(key, { wp: p.wp.id, payday: p.payday, net: Number($('aNet').value), gross: numOrNull($('aGross').value), tax: numOrNull($('aTax').value), ni: numOrNull($('aNi').value), note: $('aNote').value.trim(), saved: new Date().toISOString() });
+  actDlg.close(); render();
+  toast('実際の給料を記録しました', () => { putActual(key, before); render(); });
+});
+$('aDel').addEventListener('click', () => {
+  const p = curSlip; if (!p) return;
+  const key = actKey(p), before = actual[key];
+  putActual(key, null); actDlg.close(); render();
+  toast('記録を消しました', () => { putActual(key, before); render(); });
+});
+
+// ---------- tabs ----------
+function showTab(t) {
+  if (!['shift', 'pay', 'menu'].includes(t)) t = 'shift';
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.tab === t);
+  for (const v of ['shift', 'pay', 'menu']) $('v-' + v).hidden = v !== t;
+  if (t === 'menu') menuGo('mMain');
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) location.hash = b.dataset.tab; });
+addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+$('strip').addEventListener('click', () => {
+  const nx = payItems().filter(p => p.payday >= TODAY && (p.shifts.length || p.act))[0];
+  if (nx) { payY = Number(nx.payday.slice(0, 4)); payM = Number(nx.payday.slice(5, 7)) - 1; }
+  payMode = 'm'; location.hash = 'pay'; renderPay();
+});
+
+// ---------- calendar nav ----------
+$('mPrev').addEventListener('click', () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); });
+$('mNext').addEventListener('click', () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); });
+$('mToday').addEventListener('click', () => { calY = now.getFullYear(); calM = now.getMonth(); renderCal(); });
+let tx = null;
+$('cal').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+$('cal').addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 60) $(dx < 0 ? 'mNext' : 'mPrev').click(); });
+$('cal').addEventListener('click', e => { const day = e.target.closest('.day'); if (day) openDay(day.dataset.date, e.target.closest('.chip')?.dataset.id); });
+$('cal').addEventListener('keydown', e => {
+  const day = e.target.closest('.day'); if (!day) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDay(day.dataset.date); return; }
+  const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!mv) return;
+  e.preventDefault();
+  const t = P.ymd(P.dn(day.dataset.date) + mv);
+  if (!$('cal').querySelector(`[data-date="${t}"]`)) { const d = new Date(P.dn(t) * 864e5); calY = d.getUTCFullYear(); calM = d.getUTCMonth(); renderCal(); }
+  $('cal').querySelector(`[data-date="${t}"]`)?.focus();
+});
+
+// ---------- day sheet ----------
+const sheet = $('sheet');
+$('fBrk').innerHTML = BRKS.map(b => `<option value="${b}">${b ? b + '分' : 'なし'}</option>`).join('');
+$('fHours').innerHTML = LEAVEH.map(h => `<option value="${h}">${hm(h)}</option>`).join('');
+function openDay(ds, editShiftId) {
+  dlgDate = ds;
+  $('dTitle').textContent = jd(ds);
+  renderDayList();
+  resetForm();
+  const hasT = templates().length;
+  setMode(editShiftId || !hasT ? 'input' : 'quick');
+  if (editShiftId) startEdit(editShiftId);
+  try { sheet.showModal(); } catch { sheet.setAttribute('open', ''); }
+}
+function closeSheet() { sheet.close ? sheet.close() : sheet.removeAttribute('open'); }
+$('dClose').addEventListener('click', closeSheet);
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+
+function renderDayList() {
+  const list = byDate()[dlgDate] || [];
+  $('dList').innerHTML = list.map(sh => {
+    const w = wpOf(sh), x = shPay(sh);
+    const t = sh.type === 'leave' ? `有給 ${hm(x.hours)}` : `${esc(sh.start)}–${esc(sh.end)}`;
+    return `<div class="dshift"><div><span class="dot" style="background:${w.color}"></span>${t}<small>${esc(w.name)}・${sh.type === 'leave' ? '' : esc(hm(x.hours)) + '（休憩' + esc(sh.brk || 0) + '分）・'}${esc(gbp(x.pay))}${sh.note ? '・' + esc(sh.note) : ''}</small></div><div class="row"><button class="sm" data-ed="${esc(sh.id)}">編集</button><button class="sm" data-del="${esc(sh.id)}">削除</button></div></div>`;
+  }).join('');
+}
+$('dList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+  if (ed) { setMode('input'); startEdit(ed.dataset.ed); }
+  if (del) {
+    const sh = shifts[del.dataset.del]; if (!sh) return;
+    delShift(sh.id); if (editId === sh.id) resetForm(); renderDayList(); render();
+    toast(`${jd(sh.date)}のシフトを削除しました`, () => { putShift(sh); render(); if (sheet.open) renderDayList(); });
+  }
+});
+
+function setMode(m) {
+  for (const b of $('modeSeg').children) b.setAttribute('aria-pressed', b.dataset.mode === m);
+  $('shiftForm').hidden = m !== 'input'; $('quick').hidden = m !== 'quick';
+  if (m === 'quick') renderTemplates();
+}
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+
+function setKind(k) {
+  kind = k;
+  for (const b of $('kindSeg').children) b.setAttribute('aria-pressed', b.dataset.kind === k);
+  $('workF').hidden = k !== 'work'; $('leaveF').hidden = k !== 'leave';
+  preview();
+}
+$('kindSeg').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) setKind(b.dataset.kind); });
+
+function renderWpPick() {
+  $('wpPick').innerHTML = wps().map(w => `<button type="button" data-wp="${esc(w.id)}" aria-pressed="${w.id === pickWp}"><span class="dot" style="background:${w.color}"></span>${esc(w.name)}</button>`).join('');
+}
+function choose(id, applyDefaults) {
+  pickWp = id; renderWpPick();
+  const w = wpById(id);
+  if (applyDefaults && w) {
+    const last = Object.values(shifts).filter(s => wpOf(s).id === id && s.type !== 'leave').sort((a, b) => String(b.saved || '').localeCompare(String(a.saved || '')))[0];
+    $('fStart').value = last?.start || '09:00'; $('fEnd').value = last?.end || '17:00';
+    setSelect('fBrk', last ? last.brk || 0 : w.brk); setSelect('fHours', w.leaveHours);
+    $('fRate').placeholder = '£' + Number(w.rate || 0).toFixed(2);
+  }
+  preview();
+}
+function setSelect(id, v) { const el = $(id); el.value = String(Number(v)); if (el.value !== String(Number(v))) { el.insertAdjacentHTML('beforeend', `<option value="${Number(v)}">${id === 'fBrk' ? Number(v) + '分' : hm(Number(v))}</option>`); el.value = String(Number(v)); } }
+$('wpPick').addEventListener('click', e => { const b = e.target.closest('[data-wp]'); if (b) choose(b.dataset.wp, !editId); });
+
+function formShift() {
+  const sh = { date: $('fDate').value || dlgDate, wp: pickWp, type: kind, rate: $('fRate').value === '' ? '' : Number($('fRate').value), extra: Number($('fExtra').value) || 0, note: $('fNote').value.trim() };
+  if (kind === 'leave') sh.hours = Number($('fHours').value) || 0;
+  else { sh.start = $('fStart').value; sh.end = $('fEnd').value; sh.brk = Number($('fBrk').value) || 0; }
+  return sh;
+}
+function preview() {
+  if (!pickWp) return;
+  const sh = formShift(), w = wpById(pickWp), x = P.shiftPay(sh, w);
+  $('fPreview').textContent = `${hm(x.hours)} × ${gbp(Number(sh.rate) || Number(w.rate) || 0)}${x.holiday ? ' ＋ ホリデーペイ' : ''} ＝ 総支給 ${gbp(x.pay)}`;
+}
+function resetForm() {
+  editId = null; $('fSave').textContent = 'この日に追加'; $('fCancel').hidden = true;
+  $('fDate').value = dlgDate; $('fRate').value = ''; $('fExtra').value = ''; $('fNote').value = '';
+  const lastAny = Object.values(shifts).sort((a, b) => String(b.saved || '').localeCompare(String(a.saved || '')))[0];
+  setKind('work');
+  choose(wpById(lastAny?.wp)?.id || wps()[0].id, true);
+}
+function startEdit(id) {
+  const sh = shifts[id]; if (!sh) return;
+  editId = sh.id; $('fSave').textContent = '更新'; $('fCancel').hidden = false;
+  choose(wpOf(sh).id, false);
+  setKind(sh.type === 'leave' ? 'leave' : 'work');
+  $('fDate').value = sh.date;
+  if (sh.type === 'leave') setSelect('fHours', sh.hours); else { $('fStart').value = sh.start; $('fEnd').value = sh.end; setSelect('fBrk', sh.brk || 0); }
+  $('fRate').value = sh.rate === '' || sh.rate == null ? '' : sh.rate; $('fExtra').value = sh.extra || ''; $('fNote').value = sh.note || '';
+  $('fRate').placeholder = '£' + Number(wpOf(sh).rate || 0).toFixed(2);
+  preview();
+}
+$('fCancel').addEventListener('click', resetForm);
+$('shiftForm').addEventListener('input', preview);
+$('shiftForm').addEventListener('change', preview);
+$('shiftForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const sh = formShift();
+  if (kind === 'work' && (!sh.start || !sh.end)) return;
+  const was = editId ? { ...shifts[editId] } : null;
+  sh.id = editId || newId();
+  sh.saved = new Date().toISOString();
+  putShift(sh);
+  closeSheet(); render();
+  toast(was ? 'シフトを更新しました' : `${jd(sh.date)}に追加しました`, () => { if (was) putShift(was); else delShift(sh.id); render(); });
+});
+const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// かんたん入力: distinct past shifts, most used first
+function templates() {
+  const m = new Map();
+  for (const sh of Object.values(shifts)) {
+    const w = wpOf(sh);
+    const key = sh.type === 'leave' ? `${w.id}|leave|${sh.hours}` : `${w.id}|work|${sh.start}|${sh.end}|${sh.brk || 0}`;
+    const t = m.get(key) || { n: 0, last: '', sh, w };
+    t.n++; if (String(sh.saved || '') >= t.last) { t.last = String(sh.saved || ''); t.sh = sh; }
+    m.set(key, t);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 12);
+}
+function renderTemplates() {
+  const t = templates();
+  $('tpls').innerHTML = t.length ? t.map((x, i) => {
+    const sh = x.sh, pay = P.shiftPay(sh, x.w);
+    const main = sh.type === 'leave' ? `有給 ${hm(pay.hours)}` : `${esc(sh.start)}–${esc(sh.end)}`;
+    return `<button type="button" data-t="${i}" style="--c:${x.w.color}">${main}<small>${esc(x.w.name)}${sh.type === 'leave' ? '' : '・休憩' + esc(sh.brk || 0) + '分'}・${esc(gbp(pay.pay))}</small></button>`;
+  }).join('') : '<p class="empty" style="grid-column:1/-1">まだシフトがありません。「シフト入力」で入れると、ここから選べるようになります。</p>';
+  $('tpls').dataset.n = t.length; tplCache = t;
+}
+let tplCache = [];
+$('tpls').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  const src = tplCache[Number(b.dataset.t)].sh;
+  const sh = { date: dlgDate, wp: wpOf(src).id, type: src.type === 'leave' ? 'leave' : 'work', rate: src.rate ?? '', extra: 0, note: '', id: newId(), saved: new Date().toISOString() };
+  if (sh.type === 'leave') sh.hours = src.hours; else { sh.start = src.start; sh.end = src.end; sh.brk = src.brk || 0; }
+  putShift(sh); closeSheet(); render();
+  toast(`${jd(sh.date)}に追加しました`, () => { delShift(sh.id); render(); });
+});
+
+// ---------- toast ----------
+let tt;
+function toast(msg, undo) {
+  undoFn = undo || null;
+  $('toastMsg').textContent = msg; $('toastUndo').style.display = undo ? '' : 'none';
+  $('toast').style.display = 'flex'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 5000);
+}
+$('toastUndo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('toast').style.display = 'none'; });
+
+// ---------- menu ----------
+function menuGo(id) { for (const v of ['mMain', 'mWp', 'mBk', 'mDoc']) $(v).hidden = v !== id; $('v-menu').scrollTop = 0; if (id === 'mBk') $('backup').value = dump(); }
+$('v-menu').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'), b = e.target.closest('[data-back]'), w = e.target.closest('[data-wpedit]');
+  if (g) menuGo(g.dataset.go);
+  if (b) menuGo('mMain');
+  if (w) editWp(w.dataset.wpedit);
+});
+function renderMenu() {
+  $('wpList').innerHTML = wps().map(w => `<button class="mrow" data-wpedit="${esc(w.id)}"><span><span class="dot" style="background:${w.color}"></span>${esc(w.name)}<small>£${esc(Number(w.rate || 0).toFixed(2))}/時・${esc(w.code)}・${w.freq === 'monthly' ? '毎月' : '2週ごと'}・次の給料日 ${esc(js(P.ymd(P.sched(w).payday(P.sched(w).kOf(TODAY)))))}</small></span><span class="chev">›</span></button>`).join('') +
+    `<button class="mrow" data-wpedit="new"><span style="color:var(--acc);font-weight:700">＋ 勤務先を追加</span></button>`;
+  $('niEx').checked = !!S.niExempt;
+}
+$('niEx').addEventListener('change', e => { S.niExempt = e.target.checked; putSettings(); render(); });
+
+$('wMonthDay').innerHTML = Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">${i + 1}日${i === 0 ? '（月初〜月末）' : `〜翌月${i}日`}</option>`).join('');
+$('wFreq').addEventListener('change', freqUI);
+function freqUI() { const m = $('wFreq').value === 'monthly'; $('wAnchorL').hidden = m; $('wMonthDayL').hidden = !m; wInfo(); }
+$('wBrk').innerHTML = BRKS.map(b => `<option value="${b}">${b ? b + '分' : 'なし'}</option>`).join('');
+$('wLeave').innerHTML = LEAVEH.map(h => `<option value="${h}">${hm(h)}</option>`).join('');
+let wColor = COLORS[0];
+function editWp(id) {
+  editWpId = id;
+  const ty = P.taxYearOf(P.dn(TODAY));
+  const used = wps().map(w => w.color);
+  const w = id === 'new' ? { ...WPDEF, name: '', color: COLORS.find(c => !used.includes(c)) || COLORS[0], code: wps().length ? 'BR' : '1257L' } : wpById(id);
+  if (!w) return;
+  $('wpTitle').textContent = id === 'new' ? '勤務先を追加' : '勤務先を編集';
+  $('wName').value = w.name; wColor = w.color; renderSwatches();
+  $('wRate').value = w.rate; $('wCode').value = w.code; $('wAnchor').value = w.anchor; $('wOffset').value = w.offset; $('wFreq').value = w.freq === 'monthly' ? 'monthly' : 'fortnightly'; $('wMonthDay').value = String(w.monthDay || 1);
+  $('wBrk').value = String(w.brk); $('wLeave').value = String(w.leaveHours);
+  $('wHoliday').checked = !!w.holiday; $('wPenOn').checked = !!w.pensionOn; $('wPenPct').value = w.pensionPct; $('wPenMethod').value = w.pensionMethod;
+  $('wPrevYear').innerHTML = [ty - 1, ty, ty + 1].map(y => `<option value="${y}">${y}/${pad((y + 1) % 100)}</option>`).join('');
+  $('wPrevYear').value = String(w.prevYear || ty); $('wPrevPay').value = w.prevPay || ''; $('wPrevTax').value = w.prevTax || '';
+  $('wDel').hidden = id === 'new' || wps().length < 2; $('wDel').dataset.armed = ''; $('wDel').textContent = '削除'; $('wDelMsg').textContent = '';
+  freqUI(); menuGo('mWp');
+}
+function renderSwatches() { $('wColor').innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="色 ${c}" aria-pressed="${c === wColor}" style="background:${c}"></button>`).join(''); }
+$('wColor').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { wColor = b.dataset.c; renderSwatches(); } });
+function wInfo() {
+  const c = P.parseCode($('wCode').value || '1257L');
+  $('wCodeInfo').textContent = (!c.valid ? '読み取れないコードです（1257Lとして計算）' : c.type === 'nt' ? '所得税なし' : c.type === 'flat' ? `全額に${Math.round(c.rate * 100)}%` : `年間の非課税枠 £${c.allowance.toLocaleString('en-GB')}`) + (c.region === 'sco' ? '・スコットランド税率' : '') + (c.nonCum ? '・毎回独立計算' : '');
+  $('wCodeInfo').className = 'full hint' + (c.valid ? '' : ' warn');
+  if ($('wAnchor').value || $('wFreq').value === 'monthly') { const sc = P.sched({ freq: $('wFreq').value, monthDay: Number($('wMonthDay').value) || 1, anchor: $('wAnchor').value || mon, offset: Number($('wOffset').value) || 0 }), k = sc.kOf(TODAY); $('wAnchorInfo').textContent = `今期：${jd(P.ymd(sc.start(k)))}〜${jd(P.ymd(sc.end(k)))}、給料日 ${jd(P.ymd(sc.payday(k)))}`; }
+}
+$('wpForm').addEventListener('input', wInfo);
+$('wpForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const w = {
+    id: editWpId === 'new' ? 'w' + Date.now().toString(36) : editWpId,
+    name: $('wName').value.trim() || '勤務先', color: safeColor(wColor), rate: Number($('wRate').value) || 0,
+    code: ($('wCode').value.trim() || '1257L').toUpperCase(), freq: $('wFreq').value === 'monthly' ? 'monthly' : 'fortnightly', monthDay: Number($('wMonthDay').value) || 1, anchor: $('wAnchor').value || mon, offset: Number($('wOffset').value) || 0,
+    brk: Number($('wBrk').value) || 0, leaveHours: Number($('wLeave').value) || 8, holiday: $('wHoliday').checked,
+    pensionOn: $('wPenOn').checked, pensionPct: Number($('wPenPct').value) || 0, pensionMethod: $('wPenMethod').value,
+    prevYear: Number($('wPrevYear').value), prevPay: Number($('wPrevPay').value) || 0, prevTax: Number($('wPrevTax').value) || 0
+  };
+  const i = wps().findIndex(x => x.id === w.id);
+  if (i >= 0) S.workplaces[i] = w; else S.workplaces.push(w);
+  putSettings(); renderMenu(); render(); menuGo('mMain'); toast(`「${w.name}」を保存しました`);
+});
+$('wDel').addEventListener('click', () => {
+  const w = wpById(editWpId); if (!w) return;
+  const mine = Object.values(shifts).filter(s => wpOf(s).id === w.id);
+  if (!$('wDel').dataset.armed) {
+    $('wDel').dataset.armed = '1'; $('wDel').textContent = '本当に削除する';
+    $('wDelMsg').textContent = mine.length ? `この勤務先のシフト${mine.length}件も削除されます。` : 'もう一度押すと削除します。';
+    return;
+  }
+  mine.forEach(s => delShift(s.id));
+  S.workplaces = wps().filter(x => x.id !== w.id);
+  putSettings(); renderMenu(); render(); menuGo('mMain');
+  toast(`「${w.name}」を削除しました`, () => { S.workplaces.push(w); mine.forEach(putShift); putSettings(); renderMenu(); render(); });
+});
+
+// ---------- export / backup ----------
+function csv() {
+  const head = ['給料日', '勤務先', '期間開始', '期間終了', '税年度', '勤務時間', '有給時間', '総支給', '所得税', 'NI', '年金', '手取り(計算)', '実際の振込額'];
+  const q = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s;
+  return [head.join(','), ...payItems().filter(p => p.shifts.length || p.act).map(p => [p.payday, q(p.wp.name), p.start, p.end, p.yearLabel, p.hours, p.leaveHours, p.gross, p.tax, p.ni, p.pension, p.net, p.act ? p.act.net : ''].join(','))].join('\n');
+}
+async function copy(text, done) { try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('コピーできませんでした'); } }
+const dump = () => JSON.stringify({ shifts: Object.values(shifts), settings: S, actual });
+$('copyCsv').addEventListener('click', () => copy(csv(), 'CSVをコピーしました'));
+$('bkCopy').addEventListener('click', () => { $('backup').value = dump(); copy($('backup').value, 'バックアップをコピーしました'); });
+$('bkLoad').addEventListener('click', () => {
+  try {
+    const d = JSON.parse($('backup').value);
+    const list = Array.isArray(d.shifts) ? d.shifts : Object.values(d.shifts || {});
+    if (d.settings) { S = norm(d.settings); putSettings(); }
+    if (d.actual && typeof d.actual === 'object') for (const [k, v] of Object.entries(d.actual)) if (v && typeof v.net === 'number') putActual(k, v);
+    let n = 0;
+    for (const sh of list) if (sh && /^\d{4}-\d{2}-\d{2}$/.test(sh.date) && sh.id) { putShift({ ...sh, id: String(sh.id) }); n++; }
+    renderMenu(); render(); toast(`${n}件のシフトを復元しました`);
+  } catch { toast('読み取れませんでした'); }
+});
+
+// ---------- start ----------
+loadLocal(); renderMenu(); render(); showTab(location.hash.slice(1)); connect();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.().catch(() => {});
+{ // left open overnight: reload so "today" is right, unless something is being typed
+  const day = new Date().toDateString();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().toDateString() !== day && !document.querySelector('dialog[open]') && document.getElementById('mWp').hidden) location.reload(); });
+}
+</script>
+</body>
+</html>
