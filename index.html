@@ -169,7 +169,7 @@ dialog::backdrop{background:rgb(20 18 16/.5)}
       <div class="nav"><button id="mPrev" class="sm" aria-label="前の月">‹</button><button id="mToday" class="sm">今日</button><button id="mNext" class="sm" aria-label="次の月">›</button></div>
     </div>
     <div>
-      <div class="dows"><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="we">土</div><div class="we">日</div></div>
+      <div class="dows"><div class="we">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="we">土</div></div>
     </div>
     <div class="cal" id="cal" role="grid" aria-label="シフトカレンダー"></div>
     <button class="strip" id="strip"><span id="stripL">—</span><span class="r" id="stripR"></span></button>
@@ -444,8 +444,8 @@ function render() { renderCal(); renderPay(); }
 function renderCal() {
   $('calTitle').textContent = `${calY}年${calM + 1}月`;
   const first = Date.UTC(calY, calM, 1) / 864e5, last = Date.UTC(calY, calM + 1, 0) / 864e5;
-  const gStart = first - ((new Date(first * 864e5).getUTCDay() + 6) % 7);
-  const gEnd = last + (6 - (new Date(last * 864e5).getUTCDay() + 6) % 7);
+  const gStart = first - new Date(first * 864e5).getUTCDay(); // weeks start on Sunday
+  const gEnd = last + 6 - new Date(last * 864e5).getUTCDay();
   $('cal').style.setProperty('--rows', (gEnd - gStart + 1) / 7);
   const bd = byDate(), items = payItems();
   const paydays = {}; for (const p of items) (paydays[p.payday] ||= []).push(p);
