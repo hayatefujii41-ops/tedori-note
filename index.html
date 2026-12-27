@@ -54,7 +54,14 @@ main{flex:1;min-height:0;display:flex}
 .day.today .dn span{background:var(--ink);color:var(--panel);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center}
 .chip{font-size:10.5px;line-height:1.3;color:#fff;padding:1px 3px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 .chip.leave{background:transparent!important;color:var(--ink);border:1px dashed currentColor}
-.chip .e{display:none}
+.chip .e{display:block}
+.chip.two{font-size:9.5px;line-height:1.1;padding:0 3px}
+.day{container-type:size}.day.multi{gap:1px}
+/* two shifts need room for four lines; on short cells show start times only */
+@container (max-height:62px){.chip.two .e{display:none}}
+@container (max-height:77px){.chip.two.pd .e{display:none}}
+@container (max-height:68px){.today .chip.two .e{display:none}}
+@container (max-height:83px){.today .chip.two.pd .e{display:none}}
 .more{font-size:10px;color:var(--mute)}
 .pay{margin-top:auto;font-size:10px;font-weight:700;color:var(--acc);border-top:2px solid var(--acc);line-height:1.25;white-space:nowrap;overflow:hidden}
 @media(min-width:700px){.chip{font-size:12px;padding:2px 5px}.chip .e{display:inline}.dn{font-size:14px}.pay{font-size:12px}}
@@ -441,6 +448,7 @@ const shPay = sh => P.shiftPay(sh, wpOf(sh));
 // ---------- render ----------
 function render() { renderCal(); renderPay(); }
 
+const tShort = t => String(t).replace(/^0(?=\d)/, ''); // 09:00 -> 9:00, to fit narrow cells
 function renderCal() {
   $('calTitle').textContent = `${calY}年${calM + 1}月`;
   const first = Date.UTC(calY, calM, 1) / 864e5, last = Date.UTC(calY, calM + 1, 0) / 864e5;
@@ -457,12 +465,12 @@ function renderCal() {
       const w = wpOf(sh);
       return sh.type === 'leave'
         ? `<div class="chip leave" style="border-color:${w.color}">有給</div>`
-        : `<div class="chip" data-id="${esc(sh.id)}" style="background:${w.color}">${esc(sh.start)}<span class="e">–${esc(sh.end)}</span></div>`;
-    }).join('') + (list.length > 2 ? `<div class="more">+${list.length - 2}</div>` : '');
+        : `<div class="chip${list.length > 1 ? ' two' : ''}${paydays[ds] ? ' pd' : ''}" data-id="${esc(sh.id)}" style="background:${w.color}">${esc(tShort(sh.start))}<span class="e">–${esc(tShort(sh.end))}</span></div>`;
+    }).join('');
     const pd = paydays[ds], pnet = pd ? pd.reduce((a, p) => a + (p.act ? p.act.net : p.gross ? p.net : 0), 0) : 0, pAct = pd && pd.some(p => p.act);
     const label = pd ? `${list.length ? '、シフト' + list.length + '件' : ''}、給料日${pnet ? ' ' + gbp(pnet) : ''}` : (list.length ? '、シフト' + list.length + '件' : '');
-    h += `<div class="day${inM ? '' : ' out'}${ds === TODAY ? ' today' : ''}" role="gridcell" tabindex="0" data-date="${ds}" aria-label="${esc(jd(ds) + label)}">
-      <div class="dn"><span>${d.getUTCDate()}</span></div>${chips}
+    h += `<div class="day${inM ? '' : ' out'}${list.length > 1 ? ' multi' : ''}${ds === TODAY ? ' today' : ''}" role="gridcell" tabindex="0" data-date="${ds}" aria-label="${esc(jd(ds) + label)}">
+      <div class="dn"><span>${d.getUTCDate()}</span>${list.length > 2 ? `<i class="more">+${list.length - 2}</i>` : ''}</div>${chips}
       ${pd ? `<div class="pay">${pnet ? (pAct ? '✓' : '') + esc(gbp0(pnet)) : '給料日'}</div>` : ''}</div>`;
   }
   $('cal').innerHTML = h;
